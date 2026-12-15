@@ -1,2 +1,19 @@
-# Fisika-Terapan-Mekanika-Fluida
-Ini adalah hasil dan riwayat pembentukan laporan dari kelompok kami yang berisikan simulasi penurunan tekanan pipa air rumah tangga berbasis apk Visual Studio Code yang menampilkan GUI, Python, GNUplot, MATLAB
+# Simulasi Penurunan Tekanan pada Pipa Air Rumah Tangga
+
+Simulasi pengaruh diameter, panjang pipa, dan debit air terhadap penurunan
+tekanan memakai persamaan Darcy–Weisbach. Dibuat untuk tugas paper
+Fisika Terapan (Mekanika Fluida), ITS.
+
+## Isi repositori
+- `app_simulasi.py` : program simulasi dengan tampilan jendela dan animasi
+- `fisika_pipa.py` : perhitungan penurunan tekanan
+- `verifikasi_12skenario.m`, `verifikasi_matlab.m` : pemeriksaan hasil dengan MATLAB
+- `data/` : hasil 12 skenario
+- `figures/` : grafik hasil
+
+## Cara menjalankan
+1. Install Python dan library: `pip install numpy matplotlib`
+2. Jalankan: `python app_simulasi.py`
+
+## Penulis
+Muhammad Almas Teja Permana, Fadhil Alauddin
