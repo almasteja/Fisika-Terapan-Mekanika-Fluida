@@ -1,0 +1,479 @@
+% =====================================================================
+%  Pengaruh Diameter dan Panjang Pipa terhadap Penurunan Tekanan
+%  pada Sistem Distribusi Air Rumah Tangga
+% =====================================================================
+\documentclass[10pt,twocolumn,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{float}      % opsi [H] agar gambar tepat di tempatnya
+\usepackage{cite}
+\usepackage{url}
+\usepackage[top=1.9cm,bottom=1.9cm,left=1.6cm,right=1.6cm,columnsep=0.6cm]{geometry}
+
+\makeatletter
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\renewcommand{\section}{\@startsection{section}{1}{\z@}{2.2ex plus .4ex minus .2ex}{1.2ex plus .2ex}{\centering\normalfont\small\scshape}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}{1.8ex plus .3ex minus .2ex}{0.8ex plus .2ex}{\normalfont\small\itshape}}
+\renewcommand{\@seccntformat}[1]{\csname the#1\endcsname.\hspace{0.5em}}
+\makeatother
+\renewcommand{\figurename}{Gambar}
+\renewcommand{\tablename}{Tabel}
+\renewcommand{\refname}{Daftar Pustaka}
+\renewcommand{\thetable}{\Roman{table}}
+\captionsetup{font=small}
+\captionsetup[table]{labelsep=newline,justification=centering,textfont=sc}
+\captionsetup[figure]{labelsep=period}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{0pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+
+% angka hasil pemeriksaan Python vs MATLAB
+\newcommand{\galatskenmaks}{0,58}
+\newcommand{\rmseskentotal}{0,037}
+\newcommand{\galatDrata}{0,21}
+\newcommand{\galatDmaks}{0,61}
+\newcommand{\galatLrata}{0,17}
+\newcommand{\galatLmaks}{0,40}
+
+\begin{document}
+
+% ======================= JUDUL =======================
+\twocolumn[
+\begin{center}
+{\LARGE\bfseries Pengaruh Diameter dan Panjang Pipa terhadap Penurunan Tekanan pada Sistem Distribusi Air Rumah Tangga\par}
+\vspace{1.2ex}
+{\large Muhammad Almas Teja Permana (2042261080), Fadhil Alauddin (2042261094)\par}
+\vspace{0.4ex}
+{\small Teknologi Rekayasa Instrumentasi, Institut Teknologi Sepuluh Nopember\par}
+{\small Surabaya, Indonesia\par}
+\vspace{2ex}
+\end{center}
+\begin{center}
+\begin{minipage}{0.92\textwidth}
+\small
+\textbf{\textit{Abstrak}}\textbf{---}\textbf{Penelitian ini membahas pengaruh diameter pipa, panjang pipa, dan debit air terhadap penurunan tekanan pada sistem distribusi air rumah tangga, serta kaitannya dengan sistem instrumentasi yang mengukurnya. Perhitungan memakai persamaan gesekan pipa Darcy--Weisbach. Program simulasi dibuat dengan Python lengkap dengan tampilan jendela dan animasi aliran, grafik hasil dibuat dengan GNUplot, dan hasilnya diperiksa ulang dengan MATLAB. Sebanyak 12 skenario diuji dengan mengubah satu parameter dalam satu waktu. Hasilnya menunjukkan bahwa penurunan tekanan terkecil adalah 0,77~kPa (diameter 32~mm) dan terbesar 55,91~kPa (diameter 12,7~mm). Diameter pipa adalah parameter yang paling berpengaruh dengan nilai kepekaan $-4{,}64$, diikuti debit air (1,78) dan panjang pipa (0,85). Selisih hasil Python dan MATLAB paling besar \galatskenmaks\,\% dengan akar rata-rata selisih kuadrat (RMSE) \rmseskentotal\,kPa. Hasil ini dapat dipakai sebagai acuan untuk memilih diameter pipa dan menentukan letak serta rentang ukur sensor tekanan.}
+
+\vspace{1.2ex}
+\textbf{\textit{Kata Kunci}}\textbf{---}penurunan tekanan, diameter pipa, panjang pipa, distribusi air rumah tangga, instrumentasi, simulasi.
+\end{minipage}
+\end{center}
+\vspace{1ex}
+]
+
+% ======================= I. PENDAHULUAN =======================
+\section{Pendahuluan}
+Air bersih di rumah dialirkan lewat pipa dari sumber air (pompa, tangki, atau pipa PDAM) menuju keran, kamar mandi, dan dapur. Agar air dapat keluar dengan kuat, air perlu ``didorong'' oleh tekanan. Tekanan ini tidak tetap sepanjang pipa. Saat mengalir, air bergesekan dengan dinding pipa dan berbelok di sambungan, sehingga sebagian tekanannya hilang. Hilangnya tekanan ini disebut \textit{penurunan tekanan}.
+
+Dalam kehidupan sehari-hari, penurunan tekanan terasa pada keran yang jauh dari pompa dan lebih lemah dibanding keran yang dekat, atau pada pancuran yang memakai pipa kecil. Jika terlalu besar, alat seperti pemanas air dan mesin cuci dapat tidak bekerja baik, dan pompa menjadi lebih boros listrik. Persamaan Darcy--Weisbach dinilai sebagai persamaan yang paling dianjurkan untuk menghitung kehilangan tekanan pada pipa bertekanan karena cakupannya luas \cite{minhoni}. Persamaan ini juga dipakai pada pemodelan jaringan distribusi air, misalnya untuk mengidentifikasi kekasaran pipa dari tekanan yang diukur pada sebagian titik jaringan \cite{kaltenbacher}.
+
+Dua hal yang paling mudah diatur saat memasang pipa adalah \textbf{diameter} (lebar lubang pipa) dan \textbf{panjang} jalurnya. Karena itu, penelitian ini ingin mengetahui seberapa besar pengaruh keduanya terhadap penurunan tekanan. Debit air juga ikut diubah sebagai pembanding, karena jumlah keran yang terbuka berbeda-beda.
+
+Penurunan tekanan juga berkaitan erat dengan bidang instrumentasi. Dalam sistem instrumentasi, tekanan dan aliran air diukur oleh sensor, dibaca oleh modul pengambil data, lalu ditampilkan di komputer. Pada jaringan distribusi air, pemasangan sensor tekanan sudah dipakai untuk memantau kondisi jaringan, misalnya untuk mengenali kebocoran \cite{yang}. Hasil perhitungan dalam penelitian ini dapat dipakai sebagai nilai acuan untuk memeriksa apakah pembacaan sensor wajar, dan untuk menentukan letak serta rentang ukur sensor.
+
+\subsection{Pertanyaan yang Dibahas}
+Paper ini menjawab enam pertanyaan berikut.
+\begin{enumerate}\setlength{\itemsep}{0pt}
+\item Seberapa besar penurunan tekanan jika diameter pipa diubah?
+\item Seberapa besar penurunan tekanan jika panjang pipa diubah?
+\item Bagaimana pengaruh perubahan debit air?
+\item Berapa tekanan yang masih tersisa di keran?
+\item Bagaimana hasil ini dipakai pada sistem instrumentasi, misalnya untuk menempatkan sensor?
+\item Apakah hasil program simulasi sudah benar bila diperiksa dengan cara hitung lain?
+\end{enumerate}
+
+\subsection{Batasan}
+Pipa dianggap lurus dengan lebar tetap, aliran air tidak berubah terhadap waktu, dan penelitian ini berupa simulasi komputer tanpa percobaan pada pipa nyata. Penelitian dengan pengukuran langsung masih perlu dilakukan di kemudian hari.
+
+% ======================= II. DASAR TEORI =======================
+\section{Dasar Teori}
+\subsection{Istilah yang Dipakai}
+Agar mudah dipahami, istilah penting dijelaskan sederhana pada Tabel~\ref{tab:istilah}.
+
+\begin{table}[H]
+\centering
+\caption{Istilah penting dan artinya}
+\label{tab:istilah}
+\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}p{1.9cm}p{4.6cm}p{1.1cm}@{}}
+\toprule
+Istilah & Arti sederhana & Satuan\\
+\midrule
+Tekanan & dorongan air; makin besar, makin kuat air keluar dari keran & kPa\\
+Penurunan tekanan ($\Delta P$) & tekanan yang hilang antara ujung masuk dan keran & kPa\\
+Debit ($Q$) & banyaknya air yang lewat tiap detik & L/s\\
+Diameter ($D$) & lebar lubang di dalam pipa & mm\\
+Panjang ($L$) & panjang jalur pipa & m\\
+Kecepatan ($v$) & seberapa cepat air bergerak di dalam pipa & m/s\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Sebagai gambaran, pipa dapat dibayangkan seperti selang. Selang yang kecil dan panjang membuat air terasa sulit keluar, sedangkan selang yang besar dan pendek membuat air keluar dengan mudah. Satu tekanan yang sering dipakai sebagai pembanding adalah tekanan udara sekitar 101~kPa.
+
+\subsection{Kecepatan dan Jenis Aliran}
+Jika debit air $Q$ dan diameter dalam pipa $D$ diketahui, kecepatan air di dalam pipa adalah
+\begin{equation}
+v=\frac{4Q}{\pi D^{2}}.
+\end{equation}
+Pada debit yang sama, pipa yang lebih kecil membuat air lebih cepat, seperti air selang yang dijepit ujungnya.
+
+Cara air bergerak dibedakan menjadi dua. Pada \textbf{aliran tertib} (laminar), air bergerak berlapis lurus. Pada \textbf{aliran berpusar} (turbulen), air bergerak acak dan bergulung. Pembedanya adalah sebuah angka tanpa satuan yang disebut bilangan Reynolds ($Re$),
+\begin{equation}
+Re=\frac{\rho\, v\, D}{\mu},
+\end{equation}
+dengan $\rho$ massa jenis air dan $\mu$ kekentalan air. Bila $Re$ kurang dari 2300, aliran tertib; bila lebih dari 4000, aliran berpusar. Pada penelitian ini, seluruh skenario ternyata berada pada aliran berpusar (Tabel~\ref{tab:skenario}). Aliran berpusar yang rumit ini pada umumnya dimodelkan secara numerik dengan model turbulensi \cite{mirzoev}.
+
+\subsection{Penurunan Tekanan di Pipa Lurus}
+Hilangnya tekanan karena gesekan di pipa lurus dihitung dengan persamaan Darcy--Weisbach \cite{kaltenbacher,minhoni},
+\begin{equation}
+\Delta P_{gesek}=f\,\frac{L}{D}\,\frac{\rho v^{2}}{2},
+\end{equation}
+dengan $f$ faktor gesek, yaitu angka yang menyatakan seberapa kasar gesekan di dinding pipa. Persamaan ini menunjukkan bahwa gesekan makin besar jika pipa makin panjang ($L$ besar), makin sempit ($D$ kecil), atau air makin cepat ($v$ besar). Untuk aliran tertib, $f=64/Re$. Untuk aliran berpusar, program memakai rumus Swamee--Jain, yaitu pendekatan eksplisit dari persamaan Colebrook--White yang bersifat implisit \cite{minhoni},
+\begin{equation}
+f=\frac{0{,}25}{\left[\log_{10}\!\left(\dfrac{\varepsilon}{3{,}7D}+\dfrac{5{,}74}{Re^{0{,}9}}\right)\right]^{2}},
+\end{equation}
+dengan $\varepsilon$ kekasaran dinding pipa. Persamaan Colebrook--White sendiri dipakai sebagai hubungan gesekan pipa pada pemodelan jaringan distribusi air \cite{kaltenbacher}.
+
+\subsection{Penurunan Tekanan di Sambungan dan Keran}
+Belokan, sambungan, dan keran juga menghilangkan tekanan, walau pendek jaraknya, karena aliran membentuk pusaran di sekitar komponen tersebut \cite{zhao}. Berbeda dengan \cite{kaltenbacher} yang mengabaikan kehilangan lokal, penelitian ini memasukkannya. Kehilangan ini dihitung dengan
+\begin{equation}
+\Delta P_{sambungan}=\left(\sum K\right)\frac{\rho v^{2}}{2},
+\end{equation}
+dengan $\sum K$ adalah jumlah ``angka hambatan'' dari semua sambungan. Penurunan tekanan total dan tekanan yang tersisa di keran adalah
+\begin{equation}
+\Delta P=\Delta P_{gesek}+\Delta P_{sambungan},\qquad P_{keran}=P_{suplai}-\Delta P.
+\end{equation}
+
+\subsection{Pengaruh Diameter dan Panjang Pipa pada Sistem Distribusi Air Rumah Tangga dalam Kaitannya dengan Instrumentasi}
+\textbf{Sistem distribusi air rumah tangga} adalah rangkaian pipa, sambungan, dan keran yang membawa air dari sumber ke titik pemakaian. Dalam sistem ini, diameter dan panjang pipa menentukan seberapa besar tekanan hilang sebelum air sampai di keran.
+
+\textbf{Sistem instrumentasi} adalah rangkaian alat yang mengukur besaran fisis, mengubahnya menjadi sinyal listrik, lalu mengolah dan menampilkannya. Untuk sistem air rumah tangga, ada tiga bagian utama seperti pada Gambar~\ref{fig:diagram}: (1) \textit{sensor tekanan} P1 di ujung masuk dan P2 di dekat keran, (2) \textit{sensor aliran} untuk debit, dan (3) \textit{modul pengambil data} serta komputer untuk menghitung dan menampilkan hasil. Penurunan tekanan yang terbaca oleh alat adalah selisih $P_1-P_2$. Penempatan sensor tekanan pada jaringan air telah dikaji untuk keperluan identifikasi kebocoran \cite{yang}.
+
+Kaitan keduanya adalah sebagai berikut. Pengaruh diameter dan panjang pipa terhadap penurunan tekanan dapat \textit{dihitung} lewat simulasi dan dapat \textit{diukur} lewat sensor. Hasil simulasi menjadi nilai acuan: jika $P_1-P_2$ yang terbaca jauh berbeda dari hasil hitung pada debit yang sama, ada kemungkinan pipa menyempit atau ada masalah lain. Dugaan ini belum diuji pada penelitian ini. Hasil simulasi juga membantu menentukan rentang ukur dan ketelitian sensor yang diperlukan.
+
+\subsection{Kecocokan Dua Cara Hitung}
+Untuk memeriksa kebenaran program, hasilnya dibandingkan dengan perhitungan lain yang berdiri sendiri. Ukuran yang dipakai adalah selisih relatif (dalam persen) dan \textit{RMSE}, yaitu akar dari rata-rata kuadrat selisih,
+\begin{equation}
+\text{RMSE}=\sqrt{\frac{1}{N}\sum_{i=1}^{N}\left(\Delta P_{i,Python}-\Delta P_{i,MATLAB}\right)^{2}}.
+\end{equation}
+Semakin kecil RMSE, semakin cocok kedua hasil.
+
+\subsection{Kepekaan Relatif}
+Untuk mengetahui parameter yang paling berpengaruh, dipakai kepekaan relatif
+\begin{equation}
+S_{x}=\frac{x}{\Delta P}\,\frac{\partial\,\Delta P}{\partial x},
+\end{equation}
+yang menyatakan berapa persen $\Delta P$ berubah bila parameter $x$ berubah 1\%. Nilai negatif berarti $\Delta P$ turun saat parameter dinaikkan.
+
+% ======================= III. METODOLOGI =======================
+\section{Metodologi}
+\subsection{Alur Penelitian}
+Penelitian dilakukan dengan langkah berikut: (1) menyusun rumus penurunan tekanan, (2) membuat program simulasi Python dengan tampilan jendela dan animasi, (3) menjalankan 12 skenario pengujian, (4) menggambar grafik dengan GNUplot, (5) memeriksa hasil dengan MATLAB, dan (6) menganalisis kepekaan serta kaitannya dengan instrumentasi.
+
+\subsection{Peran Perangkat Lunak}
+Tiga perangkat lunak dipakai dengan tugas berbeda: \textbf{Python} menghitung, menampilkan jendela program (GUI), dan membuat animasi; \textbf{GNUplot} menggambar grafik dari data CSV; dan \textbf{MATLAB} menghitung ulang dengan cara lain sebagai pemeriksa. Pada program Python, faktor gesek memakai rumus Swamee--Jain, sedangkan MATLAB memakai persamaan Colebrook--White \cite{kaltenbacher,minhoni} yang diselesaikan secara numerik sehingga kedua cara hitung benar-benar berbeda.
+
+\subsection{Asumsi}
+\begin{enumerate}\setlength{\itemsep}{0pt}
+\item Fluida adalah air yang dianggap tidak dapat dimampatkan.
+\item Pipa lurus dengan diameter dalam tetap.
+\item Aliran air tetap (tidak berubah terhadap waktu).
+\item Suhu air tetap 25~$^{\circ}$C.
+\item Seluruh sambungan dan keran diwakili satu nilai $\sum K$.
+\item Tekanan suplai dianggap tetap pada nilai asumsi.
+\item Tidak ada perbedaan ketinggian antara ujung masuk dan keran.
+\item Pipa terbuat dari PVC yang halus dan tidak berkarat.
+\end{enumerate}
+
+\subsection{Parameter Dasar}
+Kondisi acuan dan nilai parameter ditampilkan pada Tabel~\ref{tab:param}. Tekanan suplai 200~kPa adalah \textit{nilai asumsi simulasi}, bukan hasil pengukuran. % ISI: jika memiliki sumber nilai tekanan suplai rumah tangga, tulis dan sitasi di sini
+
+\begin{table}[H]
+\centering
+\caption{Parameter dasar simulasi}
+\label{tab:param}
+\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Parameter & Simbol & Nilai\\
+\midrule
+Debit air & $Q$ & 0,20~L/s\\
+Diameter dalam pipa & $D$ & 19~mm\\
+Panjang pipa & $L$ & 20~m\\
+Kekasaran pipa (PVC) & $\varepsilon$ & 0,0015~mm\\
+Jumlah hambatan sambungan & $\sum K$ & 5\\
+Suhu air & -- & 25~$^{\circ}$C\\
+Tekanan suplai (asumsi) & $P_{suplai}$ & 200~kPa\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Skenario Pengujian}
+Pengujian dilakukan dengan mengubah satu parameter dan menjaga parameter lain pada kondisi acuan. Kelompok A mengubah diameter (12,7; 19; 25,4; 32~mm, setara pipa $\tfrac12$, $\tfrac34$, 1, dan $1\tfrac14$ inci). Kelompok B mengubah panjang pipa (5; 10; 20; 40~m). Kelompok C mengubah debit (0,10; 0,20; 0,30; 0,40~L/s). Tiap kelompok terdiri dari empat skenario sehingga ada 12 skenario. Skenario A2, B3, dan C2 sama karena memakai kondisi acuan.
+
+% ======================= IV. HASIL DAN PEMBAHASAN =======================
+\section{Hasil dan Pembahasan}
+\subsection{Simulasi Interaktif}
+Program simulasi menampilkan jendela dengan enam kolom isian (debit, diameter, panjang, kekasaran, $\sum K$, dan suhu). Setelah tombol hitung ditekan, program menampilkan kecepatan, jenis aliran, faktor gesek, dan penurunan tekanan. Animasi memperlihatkan titik-titik air yang bergerak di dalam pipa dan garis tekanan yang menurun sepanjang pipa. Animasi ini hanya gambaran untuk membantu memahami, bukan perhitungan aliran yang lengkap.
+
+Pada kondisi acuan (Gambar~\ref{fig:gui1}), air bergerak 0,71~m/s dan penurunan tekanan total 8,54~kPa.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{gui_animasi.png}
+    \caption{Tampilan simulasi pada kondisi acuan ($D=19$~mm, $L=20$~m, $Q=0{,}20$~L/s). Penurunan tekanan 8,54~kPa.}
+    \label{fig:gui1}
+\end{figure}
+
+Ketika diameter dikecilkan menjadi 12,7~mm dan pipa diperpanjang menjadi 40~m (Gambar~\ref{fig:gui2}), penurunan tekanan naik jauh menjadi 105,6~kPa.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{gui_animasi2.png}
+    \caption{Tampilan simulasi untuk pipa kecil dan panjang ($D=12{,}7$~mm, $L=40$~m).}
+    \label{fig:gui2}
+\end{figure}
+
+Pada debit yang sangat kecil (0,02~L/s), aliran menjadi tertib dan titik air bergerak teratur, terlihat pada Gambar~\ref{fig:gui3}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{gui_animasi3.png}
+    \caption{Tampilan simulasi pada debit sangat kecil ($Q=0{,}02$~L/s) dengan aliran tertib.}
+    \label{fig:gui3}
+\end{figure}
+
+\subsection{Skema Sistem Instrumentasi}
+Gambar~\ref{fig:diagram} menunjukkan skema konsep sistem instrumentasi yang dapat memantau penurunan tekanan. Sensor tekanan P1 dipasang dekat sumber dan P2 dekat keran, sedangkan sensor aliran mengukur debit. Tiga sinyal dikumpulkan oleh modul pengambil data lalu dihitung di komputer. Skema ini hanya konsep dan belum dibuat dalam bentuk alat.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{diagram_instrumentasi.png}
+    \caption{Skema konsep sistem instrumentasi untuk memantau penurunan tekanan pipa.}
+    \label{fig:diagram}
+\end{figure}
+
+\subsection{Hasil 12 Skenario}
+Hasil perhitungan 12 skenario ditampilkan pada Tabel~\ref{tab:skenario}. Penurunan tekanan terkecil terdapat pada skenario A4 (0,77~kPa) dan terbesar pada A1 (55,91~kPa). Semua skenario berada pada aliran berpusar ($Re>4000$).
+
+\begin{table}[H]
+\centering
+\caption{Hasil 12 skenario pengujian}
+\label{tab:skenario}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Kode & $D$ (mm) & $L$ (m) & $Q$ (L/s) & $v$ (m/s) & $Re$ & $\Delta P$ (kPa) & $P_{keran}$ (kPa)\\
+\midrule
+A1 & 12,7 & 20 & 0,20 & 1,58 & 22452 & 55,91 & 144,1 \\
+A2 & 19,0 & 20 & 0,20 & 0,71 & 15008 & 8,54 & 191,5 \\
+A3 & 25,4 & 20 & 0,20 & 0,39 & 11226 & 2,23 & 197,8 \\
+A4 & 32,0 & 20 & 0,20 & 0,25 & 8911 & 0,77 & 199,2 \\
+B1 & 19,0 & 5 & 0,20 & 0,71 & 15008 & 3,07 & 196,9 \\
+B2 & 19,0 & 10 & 0,20 & 0,71 & 15008 & 4,89 & 195,1 \\
+B3 & 19,0 & 20 & 0,20 & 0,71 & 15008 & 8,54 & 191,5 \\
+B4 & 19,0 & 40 & 0,20 & 0,71 & 15008 & 15,84 & 184,2 \\
+C1 & 19,0 & 20 & 0,10 & 0,35 & 7504 & 2,51 & 197,5 \\
+C2 & 19,0 & 20 & 0,20 & 0,71 & 15008 & 8,54 & 191,5 \\
+C3 & 19,0 & 20 & 0,30 & 1,06 & 22511 & 17,64 & 182,4 \\
+C4 & 19,0 & 20 & 0,40 & 1,41 & 30015 & 29,63 & 170,4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Pengaruh Diameter Pipa}
+Kelompok A mengubah diameter pipa pada $Q=0{,}20$~L/s dan $L=20$~m. Gambar~\ref{fig:profD} menunjukkan tekanan yang menurun sepanjang pipa. Pipa 12,7~mm kehilangan paling banyak tekanan, sedangkan pipa 32~mm hampir tidak kehilangan.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{g_profil_diameter.png}
+    \caption{Tekanan sepanjang pipa untuk empat diameter ($L=20$~m).}
+    \label{fig:profD}
+\end{figure}
+
+Penyebabnya terlihat pada Gambar~\ref{fig:vD}: pipa yang lebih kecil membuat air bergerak jauh lebih cepat. Pada $Q=0{,}20$~L/s, kecepatan air 1,58~m/s di pipa 12,7~mm, tetapi hanya 0,25~m/s di pipa 32~mm. Karena kehilangan tekanan sangat dipengaruhi kecepatan, pipa kecil menjadi jauh lebih boros tekanan.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{g_kecepatan_diameter.png}
+    \caption{Kecepatan air terhadap diameter pipa untuk beberapa debit.}
+    \label{fig:vD}
+\end{figure}
+
+Gambar~\ref{fig:dpD} menunjukkan penurunan tekanan terhadap diameter. Memperbesar diameter dari 12,7~mm menjadi 32~mm menurunkan penurunan tekanan dari 55,91~kPa menjadi 0,77~kPa, atau sekitar 72,4 kali lebih kecil. Kurva turun sangat curam, sehingga perubahan diameter yang kecil sudah berdampak besar.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{g_dp_diameter.png}
+    \caption{Penurunan tekanan terhadap diameter pipa untuk beberapa panjang pipa (sumbu tegak berskala logaritma).}
+    \label{fig:dpD}
+\end{figure}
+
+\subsection{Pengaruh Panjang Pipa}
+Kelompok B mengubah panjang pipa pada $D=19$~mm dan $Q=0{,}20$~L/s. Gambar~\ref{fig:profL} menunjukkan bahwa makin panjang pipa, makin besar tekanan yang hilang sampai ujung pipa.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{g_profil_panjang.png}
+    \caption{Tekanan sepanjang pipa untuk empat panjang pipa ($D=19$~mm).}
+    \label{fig:profL}
+\end{figure}
+
+Gambar~\ref{fig:dpL} memperlihatkan bahwa penurunan tekanan naik secara lurus (linear) terhadap panjang pipa. Pada pipa 19~mm, penurunan tekanan naik dari 3,07~kPa (5~m) menjadi 15,84~kPa (40~m). Setiap tambahan satu meter pipa menambah kehilangan sekitar 0,36~kPa. Bagian kehilangan di sambungan tidak ikut naik karena hanya bergantung pada jumlah sambungan.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{g_dp_panjang.png}
+    \caption{Penurunan tekanan terhadap panjang pipa untuk beberapa diameter.}
+    \label{fig:dpL}
+\end{figure}
+
+Gambar~\ref{fig:keran} menunjukkan tekanan yang tersisa di keran bila tekanan suplai 200~kPa (nilai asumsi). Pada pipa 12,7~mm sepanjang 40~m, tekanan di keran tinggal sekitar 94,4~kPa, sedangkan pada pipa 32~mm tekanannya hampir tidak turun. Hal ini menunjukkan bahwa untuk jalur panjang, diameter pipa yang cukup besar penting untuk menjaga tekanan di keran.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{g_tekanan_keran.png}
+    \caption{Tekanan tersisa di keran terhadap panjang pipa untuk beberapa diameter (tekanan suplai asumsi 200~kPa).}
+    \label{fig:keran}
+\end{figure}
+
+\subsection{Pengaruh Debit Air}
+Kelompok C mengubah debit pada $D=19$~mm dan $L=20$~m. Gambar~\ref{fig:dpQ} menunjukkan bahwa menaikkan debit dari 0,10 menjadi 0,40~L/s menaikkan penurunan tekanan dari 2,51~kPa menjadi 29,63~kPa, atau sekitar 12 kali. Artinya, makin banyak keran dibuka bersamaan, makin besar tekanan yang hilang di pipa.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{g_dp_debit.png}
+    \caption{Penurunan tekanan terhadap debit untuk beberapa diameter ($L=20$~m).}
+    \label{fig:dpQ}
+\end{figure}
+
+Gambar~\ref{fig:reQ} menunjukkan bilangan Reynolds terhadap debit. Garis putus-putus menandai batas aliran tertib (2300) dan berpusar (4000). Pada rentang debit rumah tangga, aliran hampir selalu berpusar. Aliran tertib hanya muncul pada debit sangat kecil, misalnya 0,02~L/s pada pipa 19~mm ($Re=1501$).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{g_re_debit.png}
+    \caption{Bilangan Reynolds terhadap debit untuk beberapa diameter ($L=20$~m).}
+    \label{fig:reQ}
+\end{figure}
+
+\subsection{Gesekan Pipa dan Sambungan}
+Gambar~\ref{fig:porsi} membandingkan dua penyebab hilangnya tekanan. Pada pipa 12,7~mm, gesekan di pipa lurus menyebabkan sekitar 89\% penurunan tekanan. Pada pipa 32~mm, porsi sambungan naik menjadi sekitar 20\%. Jadi pada pipa besar, jumlah belokan dan sambungan sebaiknya dikurangi karena porsinya lebih terasa.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{g_porsi.png}
+    \caption{Porsi penurunan tekanan akibat gesekan pipa dan sambungan ($L=20$~m).}
+    \label{fig:porsi}
+\end{figure}
+
+\subsection{Pemeriksaan dengan MATLAB}
+Perhitungan diulang di MATLAB dengan persamaan Colebrook--White untuk 12 skenario yang sama. Gambar~\ref{fig:verif12} dan Tabel~\ref{tab:verif} menunjukkan bahwa kedua hasil sangat dekat. Selisih paling besar adalah \galatskenmaks\,\% dan RMSE seluruh skenario adalah \rmseskentotal\,kPa.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{verifikasi_12skenario.png}
+    \caption{Perbandingan penurunan tekanan hasil Python dan MATLAB pada 12 skenario (kiri) dan selisih relatifnya (kanan).}
+    \label{fig:verif12}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Perbandingan Python dan MATLAB}
+\label{tab:verif}
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Kode & Python (kPa) & MATLAB (kPa) & Selisih (\%)\\
+\midrule
+A1 & 55,91 & 56,00 & $-0{,}16$ \\
+A2 & 8,54 & 8,54 & 0,00 \\
+A3 & 2,23 & 2,23 & 0,18 \\
+A4 & 0,77 & 0,77 & 0,35 \\
+B1 & 3,07 & 3,07 & 0,00 \\
+B2 & 4,89 & 4,89 & 0,00 \\
+B3 & 8,54 & 8,54 & 0,00 \\
+B4 & 15,84 & 15,84 & 0,00 \\
+C1 & 2,51 & 2,50 & 0,58 \\
+C2 & 8,54 & 8,54 & 0,00 \\
+C3 & 17,64 & 17,67 & $-0{,}19$ \\
+C4 & 29,63 & 29,71 & $-0{,}28$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Pemeriksaan juga dilakukan pada banyak titik diameter dan panjang (Gambar~\ref{fig:verifsweep}). Pada variasi diameter, selisih rata-rata \galatDrata\,\% dan paling besar \galatDmaks\,\%. Pada variasi panjang, selisih rata-rata \galatLrata\,\% dan paling besar \galatLmaks\,\%. Selisih ini kecil karena rumus Swamee--Jain merupakan pendekatan dari persamaan Colebrook--White. Pada aliran tertib, hasil perhitungan sama persis dengan rumus Hagen--Poiseuille karena kedua rumus ekuivalen, sehingga pemeriksaan ini hanya memastikan penerapan rumus sudah benar. Temuan ini sejalan dengan \cite{minhoni}, yang melaporkan bahwa rumus eksplisit, termasuk Swamee--Jain, menyimpang rata-rata kurang dari 1\% dari persamaan Colebrook di luar rezim aliran tertib.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{verifikasi_matlab.png}
+    \caption{Perbandingan Python dan MATLAB pada variasi diameter dan panjang pipa beserta selisih relatifnya.}
+    \label{fig:verifsweep}
+\end{figure}
+
+\subsection{Analisis Kepekaan Parameter}
+Tabel~\ref{tab:sens} menunjukkan kepekaan penurunan tekanan terhadap tiga parameter di sekitar kondisi acuan. Kenaikan diameter 1\% menurunkan penurunan tekanan sekitar 4,6\%, kenaikan debit 1\% menaikkannya sekitar 1,8\%, dan kenaikan panjang 1\% menaikkannya sekitar 0,85\%. Nilai kepekaan panjang kurang dari 1 karena sebagian penurunan tekanan berasal dari sambungan yang tidak bergantung pada panjang; nilainya mendekati porsi gesekan pipa pada kondisi acuan (sekitar 85\%). Dengan demikian diameter pipa adalah parameter yang paling berpengaruh.
+
+\begin{table}[H]
+\centering
+\caption{Kepekaan relatif penurunan tekanan}
+\label{tab:sens}
+\footnotesize
+\begin{tabular}{@{}lc@{}}
+\toprule
+Parameter & Kepekaan ($S$)\\
+\midrule
+Diameter pipa & $-4{,}64$\\
+Panjang pipa & 0,85\\
+Debit air & 1,78\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Kaitan Hasil dengan Instrumentasi}
+Hasil di atas memberi tiga petunjuk bagi sistem instrumentasi.
+
+\textbf{Rentang ukur.} Penurunan tekanan pada 12 skenario berkisar 0,77 sampai 55,91~kPa, sedangkan tekanan suplai yang diasumsikan 200~kPa. Sensor tekanan harus mampu mengukur sampai tekanan suplai, tetapi untuk mengetahui penurunan tekanan pipa besar yang hanya sekitar 1~kPa, sensor harus cukup teliti, atau lebih baik memakai sensor beda tekanan.
+
+\textbf{Letak sensor.} Karena penurunan tekanan naik lurus terhadap panjang, jarak antar sensor P1 dan P2 sebaiknya cukup jauh agar selisih tekanan terbaca jelas, tetapi tidak sampai melewati banyak percabangan.
+
+\textbf{Pemeriksaan pembacaan.} Pembacaan $P_1-P_2$ pada debit tertentu dapat dibandingkan dengan Tabel~\ref{tab:skenario}. Bila selisihnya besar, perlu dicek apakah pipa menyempit atau ada hambatan lain. Dugaan ini masih perlu dibuktikan dengan pengukuran sebenarnya.
+
+% ======================= V. KESIMPULAN =======================
+\section{Kesimpulan}
+Berdasarkan hasil simulasi 12 skenario, diperoleh kesimpulan berikut.
+\begin{enumerate}\setlength{\itemsep}{0pt}
+\item Memperbesar diameter pipa dari 12,7~mm menjadi 32~mm menurunkan penurunan tekanan dari 55,91~kPa menjadi 0,77~kPa pada debit 0,20~L/s dan panjang 20~m.
+\item Penurunan tekanan naik lurus terhadap panjang pipa: dari 3,07~kPa (5~m) menjadi 15,84~kPa (40~m) pada pipa 19~mm.
+\item Menaikkan debit dari 0,10 menjadi 0,40~L/s menaikkan penurunan tekanan dari 2,51~kPa menjadi 29,63~kPa.
+\item Diameter pipa adalah parameter yang paling berpengaruh, dengan kepekaan $-4{,}64$, diikuti debit (1,78) dan panjang (0,85).
+\item Hasil Python dan MATLAB sesuai, dengan selisih paling besar \galatskenmaks\,\%.
+\item Hasil dapat dipakai untuk menentukan rentang ukur, letak sensor tekanan, dan nilai acuan pembacaan pada sistem instrumentasi. Penelitian selanjutnya perlu validasi dengan pengukuran pada pipa nyata.
+\end{enumerate}
+
+\section*{\centering\normalfont\small\scshape Ketersediaan Kode dan Data}
+Kode program, data simulasi, dan grafik hasil penelitian dapat diakses melalui repositori GitHub berikut.
+
+\begin{center}
+\small\url{https://github.com/almasteja/Fisika-Terapan-Mekanika-Fluida.git}
+\end{center}
+
+% ======================= DAFTAR PUSTAKA =======================
+\begin{thebibliography}{9}\small
+\bibitem{kaltenbacher} S. Kaltenbacher, M. Steinberger, and M. Horn, ``Pipe roughness identification of water distribution networks: The full turbulent case,'' \textit{Applied Mathematical Modelling}, vol. 80, pp. 879--894, Apr. 2020, doi: 10.1016/j.apm.2019.11.011.
+\bibitem{minhoni} R. T. de A. Minhoni, F. F. S. Pereira, T. B. G. da Silva, E. R. Castro, and J. C. C. Saad, ``The performance of explicit formulas for determining the Darcy-Weisbach friction factor,'' \textit{Engenharia Agr\'{\i}cola}, vol. 40, no. 2, pp. 258--265, 2020, doi: 10.1590/1809-4430-Eng.Agric.v40n2p258-265/2020.
+\bibitem{yang} G. Yang and H. Wang, ``Optimal pressure sensor deployment for leak identification in water distribution networks,'' \textit{Sensors}, vol. 23, no. 12, Art. no. 5691, Jun. 2023, doi: 10.3390/s23125691.
+\bibitem{zhao} Z. Guochao, Y. Shi, S. Yuning, and W. Hui, ``Flow field characteristics and structure improvement of double-stage safety valve,'' \textit{International Journal of Fluid Power}, vol. 24, no. 3, pp. 589--606, 2023, doi: 10.13052/ijfp1439-9776.2438.
+\bibitem{mirzoev} A. A. Mirzoev, M. Madaliev, D. Y. Sultanbayevich, and A. U. H. ugli, ``Numerical modeling of non-stationary turbulent flow with double barrier based on two liquid turbulence model,'' in \textit{Proc. 2020 Int. Conf. Information Science and Communications Technologies (ICISCT)}, 2020, doi: 10.1109/ICISCT50599.2020.9351403.
+\end{thebibliography}
+
+\end{document}
