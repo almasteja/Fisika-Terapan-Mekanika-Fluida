@@ -2,7 +2,7 @@
 
 Simulasi pengaruh diameter, panjang pipa, dan debit air terhadap penurunan
 tekanan memakai persamaan Darcy–Weisbach. Dibuat untuk tugas paper
-Fisika Terapan (Mekanika Fluida), ITS.
+Fisika Terapan Mekanika Fluida, Departemen Teknik Instrumentasi, Institut Teknologi Sepuluh Nopember
 
 ## Isi repositori
 - `app_simulasi.py` : program simulasi dengan tampilan jendela dan animasi
@@ -16,4 +16,4 @@ Fisika Terapan (Mekanika Fluida), ITS.
 2. Jalankan: `python app_simulasi.py`
 
 ## Penulis
-Muhammad Almas Teja Permana, Fadhil Alauddin
+Muhammad Almas Teja Permana (2042261080), Fadhil Alauddin (2042261094)
